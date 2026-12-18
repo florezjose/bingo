@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo Familiar de Navidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Phosphate:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #3e0000;
+  }
+  [hidden] { display: none !important; }
+
+  /* Escenario de diseño 1920x1080 escalado para ocupar el máximo espacio sin scroll */
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    background: #4f0000 url('FONDO.png') 0 0 / 1920px 1080px no-repeat;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  /* Columna vertical B-I-N-G-O */
+  #letters {
+    position: absolute;
+    left: 108px;
+    top: 497px;
+    width: 99px;
+    height: 543px;
+    background: #fcf8f1;
+    border: 2px solid #e8d7b0;
+    display: flex;
+    flex-direction: column;
+  }
+  #letters span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 900 66px "Arial Black", Arial, sans-serif;
+    color: #5a0000;
+  }
+
+  /* Marco blanco de la cuadrícula */
+  #frame {
+    position: absolute;
+    left: 223px;
+    top: 495px;
+    width: 1597px;
+    height: 545px;
+    background: #ffffff;
+    padding: 10px 14px 10px 17px;
+    border-radius: 4px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+  #grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 12px 18px;
+  }
+
+  /* Casillas */
+  .cell {
+    margin: 0;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 3px;
+    background-color: #4f0000;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 1.3px);
+    background-size: 8px 8px;
+    color: #ffffff;
+    font: 900 44px/1 "Arial Black", Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s, box-shadow 0.2s, filter 0.15s, transform 0.15s;
+  }
+  .cell:hover:not(:disabled) {
+    filter: brightness(0.6);
+    transform: scale(1.03);
+  }
+  .cell.marked:hover:not(:disabled) {
+    filter: brightness(0.8) saturate(1.1);
+  }
+  .cell:focus-visible {
+    outline: 3px solid #4dc9ff;
+    outline-offset: 2px;
+  }
+  .cell.marked {
+    color: #5a0000;
+    background-color: #e2a961;
+    background-image: none;
+    border-color: #e2a961;
+    box-shadow: 0 0 16px rgba(226, 169, 97, 1), 0 0 4px rgba(226, 169, 97, 1);
+    animation: pop 0.3s ease-out;
+  }
+  .cell:disabled { cursor: default; }
+  /* Estado finalizado: cuadrícula apagada, desvanecida y en tonos oscuros */
+  #grid .cell { transition: filter 0.9s ease, background-color 0.9s ease, box-shadow 0.9s ease, transform 0.15s; }
+  #grid.locked .cell {
+    filter: brightness(0.38) saturate(0.4) contrast(0.9);
+    box-shadow: none;
+    animation: none;
+  }
+  #grid.locked .cell.marked {
+    filter: brightness(0.5) saturate(0.5);
+    background-color: #5c3d1f;
+    background-image: linear-gradient(160deg, #6e4a26, #3d2612 60%, #2a1a0c);
+    border-color: #3a2410;
+  }
+  #frame { transition: background-color 0.9s ease; }
+  #frame.locked { background: #1c0a0a; }
+
+  @keyframes pop {
+    0%   { transform: scale(0.8); }
+    60%  { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  /* Franja inferior: contador, botones de estado */
+  #counter {
+    position: absolute;
+    left: 223px;
+    top: 1046px;
+    color: #e2a961;
+    font: 700 20px Arial, Helvetica, sans-serif;
+    letter-spacing: 0.5px;
+  }
+  #finishBtn {
+    position: absolute;
+    left: 50%;
+    top: 1041px;
+    transform: translateX(-50%);
+    height: 38px;
+    padding: 0 30px;
+    border: none;
+    border-radius: 19px;
+    background: linear-gradient(#ffe27a, #f2b400);
+    color: #5a0000;
+    font: 900 20px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+    animation: glow 1.2s infinite alternate;
+  }
+  #finishBtn:hover { filter: brightness(1.08); }
+  #finishedBadge {
+    position: absolute;
+    left: 50%;
+    top: 1041px;
+    transform: translateX(-50%);
+    height: 38px;
+    line-height: 38px;
+    color: #ffe27a;
+    font: 900 24px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+  }
+  #resetBtn, #soundBtn {
+    position: absolute;
+    left: 1672px;
+    top: 1042px;
+    width: 148px;
+    height: 36px;
+    border: 2px solid #ffffff;
+    border-radius: 18px;
+    background: transparent;
+    color: #ffffff;
+    font: 700 16px Arial, Helvetica, sans-serif;
+    cursor: pointer;
+  }
+  #resetBtn:hover, #soundBtn:hover { background: rgba(255, 255, 255, 0.12); }
+  #soundBtn { left: 1500px; }
+
+  @keyframes glow {
+    from { box-shadow: 0 0 10px rgba(255, 213, 74, 0.6); }
+    to   { box-shadow: 0 0 26px rgba(255, 213, 74, 1); }
+  }
+
+  /* Destello dorado al iniciar un nuevo juego */
+  @keyframes flash {
+    0%   { box-shadow: 0 0 0 0 rgba(226, 169, 97, 0); }
+    20%  { box-shadow: 0 0 90px 30px rgba(226, 169, 97, 0.95); }
+    100% { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+  }
+  #frame.flash { animation: flash 1.4s ease-out; }
+
+  /* Cuenta regresiva de inicio y aparición del tablero */
+  #countdown {
+    position: absolute;
+    left: 223px;
+    top: 495px;
+    width: 1597px;
+    height: 545px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 900 300px "Arial Black", Arial, sans-serif;
+    color: #e2a961;
+    text-shadow: 0 0 30px rgba(226, 169, 97, 0.9), 0 0 6px #3a1a00;
+  }
+  #countdown.tick { animation: tickPop 0.5s ease-out; }
+  @keyframes tickPop {
+    from { transform: scale(1.6); opacity: 0.2; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  #stage.waiting #frame, #stage.waiting #letters { visibility: hidden; }
+  #stage.drawing #frame, #stage.drawing #letters { animation: frameIn 0.6s ease-out both; }
+  @keyframes frameIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: none; }
+  }
+  #grid.reveal .cell { animation: reveal 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  @keyframes reveal {
+    from { opacity: 0; transform: scale(0.2) rotate(-60deg); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* Pantalla de bienvenida */
+  #welcome {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #4f0000 url('Bienvenidos.png') 0 0 / 1920px 1080px no-repeat;
+  }
+  #welcome h1 {
+    margin: 0;
+    font: 700 190px/1 "Phosphate", "Arial Black", Arial, sans-serif;
+    color: #5a0000;
+    letter-spacing: 8px;
+    /* Contorno blanco grueso (16 direcciones, radio 14px) y sombra */
+    text-shadow:
+      14px 0 0 #fff, 13px 5px 0 #fff, 10px 10px 0 #fff, 5px 13px 0 #fff,
+      0 14px 0 #fff, -5px 13px 0 #fff, -10px 10px 0 #fff, -13px 5px 0 #fff,
+      -14px 0 0 #fff, -13px -5px 0 #fff, -10px -10px 0 #fff, -5px -13px 0 #fff,
+      0 -14px 0 #fff, 5px -13px 0 #fff, 10px -10px 0 #fff, 13px -5px 0 #fff,
+      0 22px 30px rgba(0, 0, 0, 0.45);
+  }
+  #welcome p {
+    margin: 0;
+    font: 700 34px Arial, Helvetica, sans-serif;
+    color: #ffffff;
+    letter-spacing: 1px;
+  }
+  #startBtn {
+    position: absolute;
+    left: 50%;
+    top: 745px;
+    transform: translateX(-50%);
+    padding: 22px 64px;
+    border: none;
+    border-radius: 40px;
+    background: linear-gradient(#ffe27a, #f2b400);
+    color: #5a0000;
+    font: 900 40px Arial, Helvetica, sans-serif;
+    cursor: pointer;
+    animation: glow 1.2s infinite alternate;
+  }
+  #startBtn:hover { filter: brightness(1.08); }
+
+  /* Capa de fuegos artificiales */
+  #fx {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+  <div id="frame"><div id="grid"></div></div>
+  <div id="countdown" hidden></div>
+  <div id="welcome" hidden>
+    <button id="startBtn" type="button">Iniciar juego</button>
+  </div>
+
+  <div id="counter">Marcados: 0 / 75</div>
+  <button id="finishBtn" type="button">Finalizar juego</button>
+  <div id="finishedBadge" hidden>¡Juego finalizado!</div>
+  <button id="soundBtn" type="button">Sonido: sí</button>
+  <button id="resetBtn" type="button">Nuevo juego</button>
+</div>
+
+<canvas id="fx"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  const COLS = 15;
+  const ROWS = 5;
+  const TOTAL = COLS * ROWS;      // 75 números: B 1-15, I 16-30, N 31-45, G 46-60, O 61-75
+  const KEY = 'bingoNavidadFamiliar.v1';
+  const FX_DURATION = 12000;      // ms de lanzamientos de fuegos
+
+  const stage = document.getElementById('stage');
+  const grid = document.getElementById('grid');
+  const counter = document.getElementById('counter');
+  const finishBtn = document.getElementById('finishBtn');
+  const finishedBadge = document.getElementById('finishedBadge');
+  const resetBtn = document.getElementById('resetBtn');
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+
+  /* ---------- Persistencia ---------- */
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        return {
+          marked: Array.isArray(d.marked)
+            ? d.marked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL)
+            : [],
+          finished: !!d.finished
+        };
+      }
+    } catch (e) { /* localStorage no disponible o dato dañado */ }
+    return { marked: [], finished: false };
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let state = load();
+
+  /* ---------- Construcción de la cuadrícula ---------- */
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const n = r * COLS + c + 1;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell' + (r === 0 ? ' head' : '');
+      b.textContent = String(n).padStart(2, '0');
+      b.setAttribute('aria-label', 'Número ' + n);
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => toggle(n));
+      grid.appendChild(b);
+      cells[n] = b;
+    }
+  }
+
+  /* ---------- Lógica ---------- */
+  function toggle(n) {
+    if (state.finished) return;
+    const i = state.marked.indexOf(n);
+    if (i >= 0) state.marked.splice(i, 1);
+    else {
+      state.marked.push(n);
+      playMark();
+    }
+    save();
+    render();
+  }
+
+  // Líneas ganadoras: filas completas (15), columnas completas (5) y diagonales de 5
+  const LINES = (function () {
+    const L = [];
+    for (let r = 0; r < ROWS; r++) {
+      const a = [];
+      for (let c = 0; c < COLS; c++) a.push(r * COLS + c + 1);
+      L.push(a);
+    }
+    for (let c = 0; c < COLS; c++) {
+      const a = [];
+      for (let r = 0; r < ROWS; r++) a.push(r * COLS + c + 1);
+      L.push(a);
+    }
+    for (let c = 0; c + ROWS - 1 < COLS; c++) {
+      const d1 = [], d2 = [];
+      for (let r = 0; r < ROWS; r++) {
+        d1.push(r * COLS + (c + r) + 1);
+        d2.push(r * COLS + (c + ROWS - 1 - r) + 1);
+      }
+      L.push(d1, d2);
+    }
+    return L;
+  })();
+
+  function hasWinner(set) {
+    return LINES.some(line => line.every(n => set.has(n)));
+  }
+
+  function render() {
+    const set = new Set(state.marked);
+    for (let n = 1; n <= TOTAL; n++) {
+      const el = cells[n];
+      const on = set.has(n);
+      el.classList.toggle('marked', on);
+      el.setAttribute('aria-pressed', String(on));
+      el.disabled = state.finished;
+    }
+    counter.textContent = 'Marcados: ' + state.marked.length + ' / ' + TOTAL;
+    const won = hasWinner(set);
+    finishBtn.hidden = state.finished || stage.classList.contains('waiting');
+    finishBtn.textContent = won ? '¡Hay ganador! Finalizar juego' : 'Finalizar juego';
+    finishBtn.classList.toggle('ready', won);
+    finishedBadge.hidden = !state.finished;
+    grid.classList.toggle('locked', state.finished);
+    document.getElementById('frame').classList.toggle('locked', state.finished);
+  }
+
+  finishBtn.addEventListener('click', () => {
+    if (state.finished) return;
+    state.finished = true;
+    save();
+    render();
+    startFireworks();
+    playFanfare();
+    playApplause();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    if (!window.confirm('¿Iniciar un nuevo juego? Se borrarán todas las marcas.')) return;
+    state = { marked: [], finished: false };
+    save();
+    stopFireworks();
+    welcomeEl.hidden = true;
+    render();
+    playStartCall();
+    startCountdown(10);
+    const frameEl = document.getElementById('frame');
+    frameEl.classList.remove('flash');
+    void frameEl.offsetWidth;
+    frameEl.classList.add('flash');
+  });
+
+  /* ---------- Sonido: música de concentración, aplausos y pirotecnia ---------- */
+  const SOUND_KEY = 'bingoNavidadFamiliar.sound';
+  const soundBtn = document.getElementById('soundBtn');
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) {}
+  let audioCtx = null;
+  let master = null;
+  let noiseBuf = null;
+  let reverbIn = null;
+  let scheduling = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      master = audioCtx.createGain();
+      master.gain.value = soundOn ? 0.9 : 0;
+      master.connect(audioCtx.destination);
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // Reverberación suave para dar profundidad a los efectos
+      reverbIn = audioCtx.createGain();
+      const conv = audioCtx.createConvolver();
+      const len = Math.floor(audioCtx.sampleRate * 2.4);
+      const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const id = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) id[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      }
+      conv.buffer = ir;
+      const wet = audioCtx.createGain();
+      wet.gain.value = 0.6;
+      reverbIn.connect(conv);
+      conv.connect(wet);
+      wet.connect(master);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  // Envía un sonido a la salida principal y, en parte, a la reverberación
+  function sendOut(node, wet) {
+    node.connect(master);
+    const s = audioCtx.createGain();
+    s.gain.value = wet;
+    node.connect(s);
+    s.connect(reverbIn);
+  }
+
+  // Inicia el audio (sin música de fondo)
+  function startAudio() {
+    ensureAudio();
+  }
+
+  // Palmada: un tick corto y filtrado, base de los aplausos
+  function clap(t, amp) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = rand(2000, 4500);
+    bp.Q.value = 1.2;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
+    src.connect(bp);
+    bp.connect(g);
+    sendOut(g, 0.5);
+    src.start(t, rand(0, 0.9));
+    src.stop(t + 0.05);
+  }
+
+  // Aplausos: muchas palmadas cortas que crecen, se sostienen y se apagan (unos 5 s)
+  function playApplause() {
+    startAudio();
+    const t0 = audioCtx.currentTime + 0.05;
+    const dur = 6;
+    let t = 0;
+    while (t < dur) {
+      const fadeIn = Math.min(1, t / 0.5);
+      const fadeOut = Math.min(1, (dur - t) / 2);
+      const env = fadeIn * fadeOut;
+      clap(t0 + t, (0.08 + 0.22 * env) * rand(0.5, 1.3));
+      t += rand(0.008, 0.025) / (0.5 + env);
+    }
+  }
+
+  // Metal festivo: sierra filtrada con ataque rápido
+  function brass(freq, t, dur, amp) {
+    const o = audioCtx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = freq;
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(600, t);
+    lp.frequency.exponentialRampToValueAtTime(3000, t + 0.06);
+    lp.frequency.exponentialRampToValueAtTime(900, t + dur);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.03);
+    g.gain.setValueAtTime(amp * 0.85, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(lp);
+    lp.connect(g);
+    sendOut(g, 0.3);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  // Timbal: golpe grave con caída de tono
+  function timpani(t, amp = 0.45) {
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(55, t + 0.3);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.6);
+    o.connect(g);
+    sendOut(g, 0.4);
+    o.start(t);
+    o.stop(t + 0.65);
+  }
+
+  // Campanita brillante
+  function bell(freq, t) {
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.9);
+    o.connect(g);
+    sendOut(g, 0.6);
+    o.start(t);
+    o.stop(t + 1);
+  }
+
+  // Redoble de timbal que crece hasta el golpe final
+  function timpaniRoll(t, dur) {
+    for (let x = 0; x < dur; x += 0.045) timpani(t + x, 0.18);
+  }
+
+  // Platillo: ruido agudo con caída larga
+  function cymbal(t) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 5000;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
+    src.connect(hp);
+    hp.connect(g);
+    sendOut(g, 0.5);
+    src.start(t, rand(0, 0.9));
+    src.stop(t + 1.9);
+  }
+
+  // Caja: golpe de ruido medio agudo y seco
+  function snareHit(t, amp) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = rand(1800, 2600);
+    bp.Q.value = 0.8;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.08);
+    src.connect(bp);
+    bp.connect(g);
+    sendOut(g, 0.3);
+    src.start(t, rand(0, 0.9));
+    src.stop(t + 0.1);
+  }
+
+  // Redoble de caja que sube de volumen
+  function snareRoll(t, dur, amp) {
+    for (let x = 0; x < dur; x += 0.035) {
+      snareHit(t + x, amp * (0.4 + 0.6 * (x / dur)));
+    }
+  }
+
+  // Bombo: golpe grave corto
+  function kick(t, amp) {
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.35);
+    o.connect(g);
+    sendOut(g, 0.2);
+    o.start(t);
+    o.stop(t + 0.4);
+  }
+
+  // Tom: golpe medio con caída de tono
+  function tom(t, amp) {
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(260, t);
+    o.frequency.exponentialRampToValueAtTime(120, t + 0.2);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+    o.connect(g);
+    sendOut(g, 0.25);
+    o.start(t);
+    o.stop(t + 0.35);
+  }
+
+  // Llamada de inicio de juego: redoble de caja, corneta corta y ascendente, con bombo, toms, timbal y platillo
+  function playStartCall() {
+    startAudio();
+    const t0 = audioCtx.currentTime + 0.05;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      const t = t0 + i * 0.22;
+      const last = i === notes.length - 1;
+      brass(f, t, last ? 1.6 : 0.3, 0.16);
+      brass(f * 2, t, last ? 1.6 : 0.3, 0.07);
+    });
+    timpani(t0 + 0.66);
+  }
+
+  // Fanfarria triunfal: cornetas repetidas (Do-Do-Fa-Sol) con más brillo y final con campanitas
+  function playFanfare() {
+    startAudio();
+    const t0 = audioCtx.currentTime + 0.05;
+    const beat = 0.3;
+    const calls = [
+      [392.00, 523.25, 659.25],  // Do
+      [392.00, 523.25, 659.25],  // Do
+      [349.23, 440.00, 523.25],  // Fa
+      [392.00, 493.88, 587.33]   // Sol
+    ];
+    // La llamada de corneta se repite dos veces y cierra con dos Do
+    const sequence = calls.concat(calls, [calls[0], calls[1]]);
+    sequence.forEach((c, i) => {
+      const t = t0 + i * beat * 2;
+      c.forEach(f => {
+        brass(f, t, beat * 1.8, 0.16);
+        brass(f * 2, t, beat * 1.8, 0.07);  // octava arriba para más brillo
+      });
+      timpani(t);
+      kick(t, 0.45);
+    });
+    cymbal(t0);
+    const tf = t0 + sequence.length * beat * 2;
+    [523.25, 659.25, 783.99].forEach(f => {
+      brass(f, tf, 2.4, 0.16);
+      brass(f * 2, tf, 2.4, 0.07);
+    });
+    timpaniRoll(tf - 0.5, 0.5);
+    snareRoll(tf - 0.5, 0.5, 0.18);
+    tom(tf - 0.2, 0.3);
+    timpani(tf);
+    cymbal(tf);
+    [1046.5, 1318.5, 1568.0, 2093.0, 1568.0, 2093.0].forEach((f, i) => bell(f, tf + 0.05 + i * 0.09));
+  }
+
+  // Chispa crepitante: pequeño tick agudo que se va apagando
+  function crackle(t, amp) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = rand(3000, 6000);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.04);
+    src.connect(hp);
+    hp.connect(g);
+    sendOut(g, 0.4);
+    src.start(t, rand(0, 0.9));
+    src.stop(t + 0.06);
+  }
+
+  // Explosión: golpe grave con eco y crepitar de chispas (sin disparo seco)
+  function playBoom() {
+    if (!audioCtx || Math.random() > 0.6 * fxDensity) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(rand(110, 150), t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.6);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 1.2);
+    o.connect(g);
+    sendOut(g, 0.8);
+    o.start(t);
+    o.stop(t + 1.3);
+    const n = Math.round((14 + Math.random() * 12) * fxDensity);
+    for (let i = 0; i < n; i++) {
+      crackle(t + 0.08 + Math.random(), rand(0.04, 0.12));
+    }
+  }
+
+  // Silbido de cohete al despegar
+  function playWhistle() {
+    if (!audioCtx || Math.random() > 0.3 * fxDensity) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(rand(1000, 1400), t);
+    o.frequency.exponentialRampToValueAtTime(rand(2600, 3400), t + 0.6);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.7);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + 0.75);
+  }
+
+  // Campanilla brillante de dos notas al marcar una casilla
+  function playMark() {
+    if (!audioCtx || !soundOn) return;
+    const t = audioCtx.currentTime;
+    [1318.5, 1975.5].forEach((f, i) => {
+      const start = t + i * 0.06;
+      const o = audioCtx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, start);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(0.18, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0005, start + 0.5);
+      o.connect(g);
+      g.connect(master);
+      o.start(start);
+      o.stop(start + 0.55);
+    });
+  }
+
+  function updateSoundBtn() {
+    soundBtn.textContent = soundOn ? 'Sonido: sí' : 'Sonido: no';
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {}
+    if (soundOn) startAudio();
+    if (master) master.gain.setTargetAtTime(soundOn ? 0.9 : 0, audioCtx.currentTime, 0.05);
+    updateSoundBtn();
+  });
+
+  // Los navegadores exigen un gesto del usuario para iniciar el audio
+  document.addEventListener('pointerdown', () => { if (soundOn) startAudio(); }, { once: true });
+  updateSoundBtn();
+
+  /* ---------- Cuenta regresiva de inicio ---------- */
+  const countdownEl = document.getElementById('countdown');
+  const welcomeEl = document.getElementById('welcome');
+  const startBtn = document.getElementById('startBtn');
+  let countdownTimer = null;
+
+  // Botón de la pantalla de bienvenida: empieza la pirotecnia, la llamada y la cuenta
+  startBtn.addEventListener('click', () => {
+    welcomeEl.hidden = true;
+    playStartCall();
+    startCountdown(10);
+  });
+
+  // Tic de la cuenta regresiva (sonido de madera)
+  function playTick() {
+    if (!audioCtx || !soundOn) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1500, t);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.12);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + 0.15);
+  }
+
+  // Muestra 10, 9, ... 1 mientras el tablero permanece oculto
+  function startCountdown(from) {
+    clearInterval(countdownTimer);
+    stage.classList.add('waiting');
+    stage.classList.remove('drawing');
+    countdownEl.hidden = false;
+    render();
+    let n = from;
+    const show = () => {
+      countdownEl.textContent = n;
+      countdownEl.classList.remove('tick');
+      void countdownEl.offsetWidth;
+      countdownEl.classList.add('tick');
+      playTick();
+    };
+    show();
+    countdownTimer = setInterval(() => {
+      n--;
+      if (n > 0) {
+        show();
+      } else {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        endCountdown();
+      }
+    }, 1000);
+  }
+
+  // Al llegar a cero, dibuja el tablero con una ola de aparición
+  function endCountdown() {
+    countdownEl.hidden = true;
+    stage.classList.remove('waiting');
+    stage.classList.add('drawing');
+    render();
+    grid.classList.add('reveal');
+    for (let n = 1; n <= TOTAL; n++) {
+      const r = Math.floor((n - 1) / COLS);
+      const c = (n - 1) % COLS;
+      cells[n].style.animationDelay = ((c * 0.5 + r * 0.8) * 0.06) + 's';
+    }
+    setTimeout(() => {
+      stage.classList.remove('drawing');
+      grid.classList.remove('reveal');
+      for (let n = 1; n <= TOTAL; n++) cells[n].style.animationDelay = '';
+    }, 1400);
+  }
+
+  /* ---------- Escalado al máximo sin scroll ---------- */
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    canvas.width = vw * dpr;
+    canvas.height = vh * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+  }
+
+  function fit() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const s = Math.min(vw / 1920, vh / 1080);
+    const ox = (vw - 1920 * s) / 2;
+    const oy = (vh - 1080 * s) / 2;
+    stage.style.transform = 'translate(' + ox + 'px, ' + oy + 'px) scale(' + s + ')';
+    resizeCanvas();
+  }
+
+  // Bloquear cualquier desplazamiento (rueda o gesto)
+  ['wheel', 'touchmove'].forEach(ev =>
+    document.addEventListener(ev, e => e.preventDefault(), { passive: false })
+  );
+
+  /* ---------- Fuegos artificiales ---------- */
+  const COLORS = ['#ffd54a', '#ff4d6d', '#4dff9a', '#4dc9ff', '#ffffff', '#ff8fe0', '#ffa64d'];
+  let rockets = [];
+  let sparks = [];
+  let fxActive = false;
+  let looping = false;
+  let fxStart = 0;
+  let fxNext = 0;
+  let fxLast = 0;
+  let fxDuration = FX_DURATION;
+  let fxDensity = 1.6;   // 1.6 = final abundante; 0.5 = inicio a la mitad
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function launch() {
+    playWhistle();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const k = Math.sqrt(vh / 1080);
+    rockets.push({
+      x: rand(vw * 0.15, vw * 0.85),
+      y: vh,
+      vx: rand(-0.6, 0.6),
+      vy: -rand(17, 21) * k
+    });
+  }
+
+  function burst(x, y) {
+    playBoom();
+    const color = COLORS[(Math.random() * COLORS.length) | 0];
+    const ring = Math.random() < 0.3;
+    const count = Math.round((200 + Math.random() * 80) * fxDensity);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = ring ? rand(6, 8) : rand(2, 8);
+      const life = rand(80, 120);
+      sparks.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: life,
+        max: life,
+        color: Math.random() < 0.2 ? '#ffffff' : color,
+        r: rand(2, 3.6)
+      });
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min(3, (now - fxLast) / 16.667);
+    fxLast = now;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    if (fxActive && now - fxStart < fxDuration && now >= fxNext) {
+      launch();
+      if (Math.random() < 0.6 * fxDensity) launch();
+      if (Math.random() < 0.3 * fxDensity) launch();
+      fxNext = now + rand(250, 600) / fxDensity;
+    }
+    if (fxActive && now - fxStart >= fxDuration) fxActive = false;
+
+    // Estela que se desvanece
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Cohetes
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.vy += 0.25 * dt;
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2, 0, Math.PI * 2);
+      ctx.fill();
+      if (Math.random() < 0.6) {
+        sparks.push({ x: r.x, y: r.y, vx: rand(-0.3, 0.3), vy: rand(0, 0.6),
+                      life: rand(14, 22), max: 22, color: '#ffe9a8', r: 1 });
+      }
+      if (r.vy >= 0) {
+        burst(r.x, r.y);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Partículas (destellos)
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      const drag = Math.pow(0.985, dt);
+      p.vx *= drag;
+      p.vy = p.vy * drag + 0.05 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.y > vh + 20) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      const a = Math.max(0, p.life / p.max);
+      const rr = p.r * (0.6 + 0.4 * a) + 0.5;
+      ctx.fillStyle = p.color;
+      // halo de brillo
+      ctx.globalAlpha = a * 0.28;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rr * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      // núcleo
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (fxActive || rockets.length || sparks.length) {
+      requestAnimationFrame(frame);
+    } else {
+      looping = false;
+      resizeCanvas();
+    }
+  }
+
+  function startFireworks(duration = FX_DURATION, density = 1.6) {
+    fxDuration = duration;
+    fxDensity = density;
+    fxStart = performance.now();
+    fxNext = fxStart;
+    fxLast = fxStart;
+    fxActive = true;
+    if (!looping) {
+      looping = true;
+      requestAnimationFrame(frame);
+    }
+  }
+
+  function stopFireworks() {
+    fxActive = false;
+    rockets = [];
+    sparks = [];
+    resizeCanvas();
+  }
+
+  /* ---------- Inicio ---------- */
+  window.addEventListener('resize', fit);
+  fit();
+  // Juego nuevo (sin marcas): pantalla de bienvenida hasta pulsar "Iniciar juego"
+  if (!state.marked.length && !state.finished) {
+    welcomeEl.hidden = false;
+    stage.classList.add('waiting');
+  }
+  render();
+})();
+</script>
+</body>
+</html>
