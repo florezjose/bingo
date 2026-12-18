@@ -183,7 +183,25 @@
     cursor: pointer;
   }
   #resetBtn:hover, #soundBtn:hover, #backBtn:hover, #fullBtn:hover { background: rgba(255, 255, 255, 0.12); }
-  #fullBtn { left: 40px; width: auto; padding: 0 16px; white-space: nowrap; }
+  #fullBtn {
+    left: 40px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid rgba(226, 169, 97, 0.5);
+    border-radius: 8px;
+    color: #e2a961;
+    opacity: 0.85;
+  }
+  #fullBtn:hover { background: rgba(226, 169, 97, 0.12); opacity: 1; }
+  #fullBtn svg { display: block; }
+  #fullBtn .ico-exit { display: none; }
+  #fullBtn.exit .ico-enter { display: none; }
+  #fullBtn.exit .ico-exit { display: block; }
   #soundBtn { left: 1500px; }
   #backBtn { left: 1200px; width: 170px; }
 
@@ -302,7 +320,10 @@
   <div id="finishedBadge" hidden>¡Juego finalizado!</div>
   <button id="soundBtn" type="button">Sonido: sí</button>
   <button id="backBtn" type="button" hidden>Volver al inicio</button>
-  <button id="fullBtn" type="button">Pantalla completa</button>
+  <button id="fullBtn" type="button" title="Pantalla completa" aria-label="Pantalla completa">
+    <svg class="ico-enter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg class="ico-exit" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  </button>
   <button id="resetBtn" type="button">Nuevo juego</button>
 </div>
 
@@ -861,7 +882,12 @@
       if (exit) exit.call(document);
     }
   });
-  const syncFullBtn = () => { fullBtn.textContent = isFull() ? 'Salir de pantalla completa' : 'Pantalla completa'; };
+  const syncFullBtn = () => {
+    const full = isFull();
+    fullBtn.classList.toggle('exit', full);
+    fullBtn.title = full ? 'Salir de pantalla completa' : 'Pantalla completa';
+    fullBtn.setAttribute('aria-label', fullBtn.title);
+  };
   document.addEventListener('fullscreenchange', syncFullBtn);
   document.addEventListener('webkitfullscreenchange', syncFullBtn);
 
