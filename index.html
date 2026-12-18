@@ -169,7 +169,7 @@
     font: 900 24px Arial, Helvetica, sans-serif;
     white-space: nowrap;
   }
-  #resetBtn, #soundBtn {
+  #resetBtn, #soundBtn, #backBtn {
     position: absolute;
     left: 1672px;
     top: 1042px;
@@ -182,8 +182,9 @@
     font: 700 16px Arial, Helvetica, sans-serif;
     cursor: pointer;
   }
-  #resetBtn:hover, #soundBtn:hover { background: rgba(255, 255, 255, 0.12); }
+  #resetBtn:hover, #soundBtn:hover, #backBtn:hover { background: rgba(255, 255, 255, 0.12); }
   #soundBtn { left: 1500px; }
+  #backBtn { left: 1200px; width: 170px; }
 
   @keyframes glow {
     from { box-shadow: 0 0 10px rgba(255, 213, 74, 0.6); }
@@ -299,6 +300,7 @@
   <button id="finishBtn" type="button">Finalizar juego</button>
   <div id="finishedBadge" hidden>¡Juego finalizado!</div>
   <button id="soundBtn" type="button">Sonido: sí</button>
+  <button id="backBtn" type="button" hidden>Volver al inicio</button>
   <button id="resetBtn" type="button">Nuevo juego</button>
 </div>
 
@@ -439,6 +441,7 @@
     save();
     stopFireworks();
     welcomeEl.hidden = true;
+    backBtn.hidden = false;
     render();
     playStartCall();
     startCountdown(10);
@@ -817,14 +820,31 @@
   const countdownEl = document.getElementById('countdown');
   const welcomeEl = document.getElementById('welcome');
   const startBtn = document.getElementById('startBtn');
+  const backBtn = document.getElementById('backBtn');
   let countdownTimer = null;
 
-  // Botón de la pantalla de bienvenida: empieza la pirotecnia, la llamada y la cuenta
+  // Botón de la pantalla de bienvenida: empieza la llamada y la cuenta
   startBtn.addEventListener('click', () => {
     welcomeEl.hidden = true;
+    backBtn.hidden = false;
     playStartCall();
     startCountdown(10);
   });
+
+  // Volver a la pantalla de bienvenida: detiene la cuenta y la pirotecnia
+  function showWelcome() {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownEl.hidden = true;
+    stopFireworks();
+    stage.classList.remove('drawing');
+    grid.classList.remove('reveal');
+    stage.classList.add('waiting');
+    welcomeEl.hidden = false;
+    backBtn.hidden = true;
+    render();
+  }
+  backBtn.addEventListener('click', showWelcome);
 
   // Tic de la cuenta regresiva (sonido de madera)
   function playTick() {
@@ -1071,6 +1091,7 @@
     welcomeEl.hidden = false;
     stage.classList.add('waiting');
   }
+  backBtn.hidden = !welcomeEl.hidden;
   render();
 })();
 </script>
