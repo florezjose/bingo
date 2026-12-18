@@ -461,7 +461,6 @@
   });
 
   resetBtn.addEventListener('click', () => {
-    if (!window.confirm('¿Iniciar un nuevo juego? Se borrarán todas las marcas.')) return;
     state = { marked: [], finished: false };
     save();
     stopFireworks();
@@ -850,6 +849,9 @@
 
   // Botón de la pantalla de bienvenida: empieza la llamada y la cuenta
   startBtn.addEventListener('click', () => {
+    state = { marked: [], finished: false };
+    save();
+    render();
     welcomeEl.hidden = true;
     backBtn.hidden = false;
     playStartCall();
