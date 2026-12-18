@@ -182,7 +182,8 @@
     font: 700 16px Arial, Helvetica, sans-serif;
     cursor: pointer;
   }
-  #resetBtn:hover, #soundBtn:hover, #backBtn:hover { background: rgba(255, 255, 255, 0.12); }
+  #resetBtn:hover, #soundBtn:hover, #backBtn:hover, #fullBtn:hover { background: rgba(255, 255, 255, 0.12); }
+  #fullBtn { left: 40px; width: auto; padding: 0 16px; white-space: nowrap; }
   #soundBtn { left: 1500px; }
   #backBtn { left: 1200px; width: 170px; }
 
@@ -301,6 +302,7 @@
   <div id="finishedBadge" hidden>¡Juego finalizado!</div>
   <button id="soundBtn" type="button">Sonido: sí</button>
   <button id="backBtn" type="button" hidden>Volver al inicio</button>
+  <button id="fullBtn" type="button">Pantalla completa</button>
   <button id="resetBtn" type="button">Nuevo juego</button>
 </div>
 
@@ -845,6 +847,23 @@
     render();
   }
   backBtn.addEventListener('click', showWelcome);
+
+  // Pantalla completa: oculta barra del navegador y pestañas (Esc para salir)
+  const fullBtn = document.getElementById('fullBtn');
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  fullBtn.addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!isFull()) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) req.call(el);
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+    }
+  });
+  const syncFullBtn = () => { fullBtn.textContent = isFull() ? 'Salir de pantalla completa' : 'Pantalla completa'; };
+  document.addEventListener('fullscreenchange', syncFullBtn);
+  document.addEventListener('webkitfullscreenchange', syncFullBtn);
 
   // Tic de la cuenta regresiva (sonido de madera)
   function playTick() {
